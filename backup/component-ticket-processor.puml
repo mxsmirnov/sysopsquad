@@ -1,0 +1,33 @@
+@startuml Ticket Processor Component Diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Component diagram - Ticket Processor
+
+Container_Boundary(ticket_processor, "Ticket Processor") {
+    Component(ticket_component, "Ticket Component", "Component", "Orchestrates ticket workflow")
+    Component(expert_profile, "Expert Profile", "Component", "Provides access to expert skills and availability")
+    Component(ticket_provider, "Ticket Provider", "Component", "Provides read/write access to tickets")
+    Component(ticket_receiver, "Ticket Receiver", "Component", "Entry point for the ticket workflow. Receives new tickets and ticket status changes")
+    Component(ticket_notifier, "Ticket Notifier", "Component", "Notifies the rest of the system about ticket assignments")
+}
+
+SystemDb_Ext(sysops_db, "Sysops Database", "Relational Database", "Stores all operational data: tickets, users, knowledge base")
+System_Ext(message_bus, "Message Bus", "Message Broker", "Broadcasts events with guaranteed delivery")
+
+' Synchronous relationships
+Rel(ticket_component, expert_profile, "Uses", "Synchronous")
+Rel(ticket_component, ticket_provider, "Uses", "Synchronous")
+Rel(ticket_component, ticket_receiver, "Uses", "Synchronous")
+Rel(ticket_component, ticket_notifier, "Uses", "Synchronous")
+
+Rel(expert_profile, sysops_db, "Reads expert profiles from", "SQL/TCP")
+Rel(ticket_provider, sysops_db, "Writes new tickets and changes to", "SQL/TCP")
+
+' Asynchronous relationships
+Rel(message_bus, ticket_receiver, "Listens for new tickets and status changes", "Asynchronous")
+Rel(ticket_notifier, message_bus, "Sends ticket assignments", "Asynchronous")
+
+@enduml
+
